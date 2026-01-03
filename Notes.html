@@ -7,53 +7,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <style>
-/* ===================== OVERVIEW STATS ===================== */
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; margin-top: 20px; }
-.stat-card { background: var(--bg); padding: 15px; border-radius: var(--radius); border: 1px solid var(--border); text-align: center; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
-.stat-card small { display: block; color: var(--text-dim); text-transform: uppercase; font-size: 0.7rem; letter-spacing: 1px; margin-bottom: 5px; }
-.stat-card strong { font-size: 1.5rem; color: var(--text-dim); }
-
-/* ===================== SMART HABITS ===================== */
-.habit-card-mini {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--bg);
-    padding: 15px;
-    border-radius: var(--radius);
-    margin-bottom: 10px;
-    border: 1px solid var(--border);
-}
-
-.streak-badge {
-    padding: 5px 15px;
-    border-radius: 20px;
-    font-weight: bold;
-    font-size: 0.9rem;
-    color: white;
-}
-
-.streak-active { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
-.streak-frozen { background: #60a5fa; box-shadow: 0 0 10px #60a5fa; } /* Light Blue */
-.streak-none { background: var(--text-dim); opacity: 0.5; }
-
-.habit-btn-today {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    border: none;
-    cursor: pointer;
-    font-size: 1.2rem;
-    transition: 0.3s;
-    background: var(--card);
-    border: 2px solid var(--border);
-}
-.habit-btn-today.completed {
-    background: var(--accent);
-    color: white;
-    border-color: var(--accent);
-}
-
 /* ===================== DYNAMIC COLOR SYSTEM ===================== */
 :root {
   --accent: #6366f1;
@@ -63,7 +16,7 @@
   --text: #1e293b;
   --text-dim: #64748b;
   --radius: 12px;
-  --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
 }
 
 body.dark {
@@ -72,62 +25,180 @@ body.dark {
   --border: color-mix(in srgb, var(--accent) 30%, #334155);
   --text: #f1f5f9;
   --text-dim: #94a3b8;
-  --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
 }
 
-/* ===================== GLOBAL ===================== */
-* { box-sizing: border-box; font-family: 'Inter', sans-serif; transition: background 0.2s; }
-body { margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+/* ===================== CORE LAYOUT ===================== */
+* { box-sizing: border-box; font-family: 'Inter', sans-serif; }
 
-/* ===================== SIDEBAR ===================== */
-aside { width: 240px; background: var(--card); padding: 20px 12px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-aside button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border: none; border-radius: var(--radius); background: transparent; color: var(--text-dim); cursor: pointer; font-weight: 600; text-align: left; }
-aside button.active { background: var(--accent); color: white; }
+body { 
+  margin: 0; 
+  padding: 0;
+  background: var(--bg); 
+  color: var(--text); 
+  display: flex;
+  flex-direction: column; /* Default for Mobile */
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden; 
+}
 
-/* ===================== MAIN ===================== */
-main { flex: 1; padding: 30px; overflow-y: auto; position: relative; }
-.section { animation: fadeIn 0.3s ease; }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow); }
-.hidden { display: none; }
+/* MOBILE NAV (Default) */
+aside { 
+  width: 100%;
+  height: 70px;
+  background: var(--card); 
+  display: flex;
+  flex-direction: row; 
+  justify-content: space-around;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  position: fixed;
+  bottom: 0;
+  z-index: 1000;
+  padding: 5px;
+}
 
-/* ===================== CALENDAR ===================== */
-.calendar-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-.calendar-header { background: var(--card); padding: 10px; text-align: center; font-weight: bold; font-size: 0.8rem; color: var(--text-dim); }
-.calendar-day { background: var(--card); height: 100px; padding: 8px; font-size: 0.8rem; cursor: pointer; position: relative; overflow-y: auto; }
+aside div:first-child { display: none; } /* Hide the logo text on mobile */
+
+aside button { 
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 0.6rem;
+  cursor: pointer;
+}
+
+aside button.active { color: var(--accent); font-weight: bold; }
+
+main { 
+  flex: 1; 
+  padding: 20px; 
+  overflow-y: auto; 
+  padding-bottom: 100px; /* Space for the bottom bar */
+}
+
+/* ===================== PC DESKTOP OVERRIDE ===================== */
+@media (min-width: 769px) {
+  body { flex-direction: row; } /* Side-by-side for PC */
+
+  aside {
+    width: 240px;
+    height: 100vh;
+    position: relative;
+    flex-direction: column;
+    justify-content: flex-start;
+    border-top: none;
+    border-right: 1px solid var(--border);
+    padding: 20px 12px;
+    gap: 8px;
+  }
+
+  aside div:first-child { display: block !important; padding: 10px; font-weight: 900; color: var(--accent); }
+
+  aside button {
+    flex: none;
+    flex-direction: row;
+    width: 100%;
+    padding: 12px;
+    gap: 12px;
+    font-size: 0.9rem;
+    border-radius: var(--radius);
+    text-align: left;
+  }
+
+  aside button.active { background: var(--accent); color: white; }
+  
+  main { padding: 30px; padding-bottom: 30px; }
+}
+
+/* ===================== CONTENT STYLES ===================== */
+.card { background: var(--card); padding: 20px; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 20px; }
+.hidden { display: none !important; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; }
+.stat-card { background: var(--bg); padding: 15px; border-radius: var(--radius); border: 1px solid var(--border); text-align: center; }
+.todo-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+input, textarea { width: 100%; padding: 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--text); margin-bottom: 10px; outline: none; }
+button.primary { padding: 10px 18px; border-radius: 8px; border: none; background: var(--accent); color: white; cursor: pointer; font-weight: bold; }
+
+/* Habit & Calendar specific styles you had before... */
+.habit-card-mini { display: flex; justify-content: space-between; align-items: center; background: var(--bg); padding: 15px; border-radius: var(--radius); margin-bottom: 10px; border: 1px solid var(--border); }
+.streak-badge { padding: 5px 15px; border-radius: 20px; font-weight: bold; font-size: 0.8rem; color: white; }
+.streak-active { background: var(--accent); }
+.streak-frozen { background: #60a5fa; }
+.streak-none { background: var(--text-dim); opacity: 0.5; }
+
+/* ===================== CALENDAR GRID FIX ===================== */
+.calendar-controls { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center; 
+  margin-bottom: 15px; 
+}
+
+.calendar-grid { 
+  display: grid; 
+  grid-template-columns: repeat(7, 1fr); /* This creates the 7 days of the week */
+  gap: 1px; 
+  background: var(--border); 
+  border: 1px solid var(--border); 
+  border-radius: var(--radius); 
+  overflow: hidden; 
+}
+
+.calendar-header { 
+  background: var(--card); 
+  padding: 10px; 
+  text-align: center; 
+  font-weight: bold; 
+  font-size: 0.8rem; 
+  color: var(--text-dim); 
+}
+
+.calendar-day { 
+  background: var(--card); 
+  height: 100px; 
+  padding: 8px; 
+  font-size: 0.8rem; 
+  cursor: pointer; 
+  position: relative; 
+  overflow-y: auto; 
+}
+
 .calendar-day:hover { background: var(--bg); }
 .calendar-day.today { background: color-mix(in srgb, var(--accent) 15%, var(--card)); }
 .calendar-day.other-month { opacity: 0.3; }
-.event-tag { background: var(--accent); color: white; padding: 2px 4px; border-radius: 4px; font-size: 0.7rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ===================== HABIT TRACKER ===================== */
-.habit-row { display: grid; grid-template-columns: 1fr repeat(7, 40px); gap: 10px; align-items: center; margin-bottom: 10px; }
-.habit-circle { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; transition: 0.2s; }
-.habit-circle.done { background: var(--accent); border-color: var(--accent); }
+.event-tag { 
+  background: var(--accent); 
+  color: white; 
+  padding: 2px 4px; 
+  border-radius: 4px; 
+  font-size: 0.7rem; 
+  margin-top: 2px; 
+  white-space: nowrap; 
+  overflow: hidden; 
+  text-overflow: ellipsis; 
+}
 
-/* ===================== UI ELEMENTS ===================== */
-input, textarea { width: 100%; padding: 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--text); margin-bottom: 10px; outline: none; }
-button.primary { padding: 10px 18px; border-radius: 8px; border: none; background: var(--accent); color: white; cursor: pointer; font-weight: bold; }
-button.icon { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 12px; border-radius: 6px; cursor: pointer; }
-.del-btn { cursor: pointer; opacity: 0.4; transition: 0.2s; }
-.del-btn:hover { color: #ef4444; opacity: 1; }
-.todo-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
-
-#clock { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 600; background: var(--card); padding: 10px 20px; border-radius: 30px; border: 1px solid var(--border); box-shadow: var(--shadow); color: var(--text-dim); display: flex; align-items: center; justify-content: center; }
-#date-display { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-dim); margin-bottom: 4px; display: block; font-weight: 600; }
-
-#search-input { width: 250px; margin: 0; padding: 8px 15px; border-radius: 20px; }
+/* On mobile, make the calendar height smaller so it fits */
+@media (max-width: 768px) {
+  .calendar-day { height: 60px; font-size: 0.7rem; }
+}
 </style>
 </head>
 
 <body>
 
 <aside id="sidebar">
-  <div style="padding: 10px; font-weight: 900; letter-spacing: 1px; color: var(--text-dim);">Notes</div>
+  <div style="font-weight: 900; letter-spacing: 1px;">PRO-DASH</div>
   <button class="nav-btn active" onclick="showSection('overview', this)">🏠 Overview</button>
   <button class="nav-btn" onclick="showSection('notes', this)">📝 Notes</button>
-  <button class="nav-btn" onclick="showSection('todos', this)">✅ Task Lists</button>
+  <button class="nav-btn" onclick="showSection('todos', this)">✅ To-Do's</button>
   <button class="nav-btn" onclick="showSection('habits', this)">🔄 Habits</button>
   <button class="nav-btn" onclick="showSection('calendar', this)">📅 Calendar</button>
   <button class="nav-btn" onclick="showSection('settings', this)">⚙ Settings</button>
@@ -136,7 +207,7 @@ button.icon { background: var(--bg); border: 1px solid var(--border); color: var
 <main>
   <header style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:30px;">
     <div>
-      <span id="date-display"></span>
+      <span ="date-display"></span>
       <h2 id="section-title" style="margin:0;">Overview</h2>
     </div>
     <div style="display:flex; gap:15px; align-items:center;">
@@ -193,24 +264,33 @@ button.icon { background: var(--bg); border: 1px solid var(--border); color: var
 </div>
 
   <div id="calendar" class="section hidden">
-    <div style="display:grid; grid-template-columns: 1fr 320px; gap: 20px;">
-      <div class="card">
-        <div class="calendar-controls">
-          <button class="icon" onclick="changeMonth(-1)">❮</button>
-          <h3 id="monthDisplay" style="margin:0">Month Year</h3>
-          <button class="icon" onclick="changeMonth(1)">❯</button>
-        </div>
-        <div class="calendar-grid" id="calendarGrid"></div>
-      </div>
-      <div class="card">
-        <h3>New Event</h3>
-        <input type="date" id="eventDate">
-        <input id="eventTitle" placeholder="What's happening?">
-        <button class="primary" onclick="addEvent()" style="width:100%">Add Event</button>
-        <div id="eventList" style="max-height:300px; overflow-y:auto; margin-top:20px;"></div>
-      </div>
+  <div class="card">
+    <div class="calendar-controls">
+      <button class="icon" onclick="changeMonth(-1)">❮</button>
+      <h3 id="monthDisplay" style="margin:0">Month Year</h3>
+      <button class="icon" onclick="changeMonth(1)">❯</button>
     </div>
+    <div class="calendar-grid" id="calendarGrid"></div>
   </div>
+
+  <div class="card" style="margin-top: 20px;">
+    <h3>Add New Event</h3>
+    <div style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 10px; align-items: end;">
+      <div>
+        <label style="font-size: 0.8rem; display: block; margin-bottom: 5px;">Date</label>
+        <input type="date" id="eventDate" style="margin:0">
+      </div>
+      <div>
+        <label style="font-size: 0.8rem; display: block; margin-bottom: 5px;">Event Name</label>
+        <input id="eventTitle" placeholder="What's happening?" style="margin:0">
+      </div>
+      <button class="primary" onclick="addEvent()" style="height: 42px;">Add Event</button>
+    </div>
+    
+    <div id="eventList" style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
+      </div>
+  </div>
+</div>
 
   <div id="settings" class="section hidden">
     <div class="card">
