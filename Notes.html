@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta charset="UTF-8">
+<title>Notes | Master Edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+/* ===================== OVERVIEW STATS ===================== */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; margin-top: 20px; }
+.stat-card { background: var(--bg); padding: 15px; border-radius: var(--radius); border: 1px solid var(--border); text-align: center; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
+.stat-card small { display: block; color: var(--text-dim); text-transform: uppercase; font-size: 0.7rem; letter-spacing: 1px; margin-bottom: 5px; }
+.stat-card strong { font-size: 1.5rem; color: var(--text-dim); }
+
+/* ===================== SMART HABITS ===================== */
+.habit-card-mini {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg);
+    padding: 15px;
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+}
+
+.streak-badge {
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 0.9rem;
+    color: white;
+}
+
+.streak-active { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.streak-frozen { background: #60a5fa; box-shadow: 0 0 10px #60a5fa; } /* Light Blue */
+.streak-none { background: var(--text-dim); opacity: 0.5; }
+
+.habit-btn-today {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: 0.3s;
+    background: var(--card);
+    border: 2px solid var(--border);
+}
+.habit-btn-today.completed {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+}
+
+/* ===================== DYNAMIC COLOR SYSTEM ===================== */
+:root {
+  --accent: #6366f1;
+  --bg: color-mix(in srgb, var(--accent) 5%, #ffffff);
+  --card: color-mix(in srgb, var(--accent) 12%, #ffffff);
+  --border: color-mix(in srgb, var(--accent) 20%, #e2e8f0);
+  --text: #1e293b;
+  --text-dim: #64748b;
+  --radius: 12px;
+  --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+body.dark {
+  --bg: color-mix(in srgb, var(--accent) 10%, #0f172a);
+  --card: color-mix(in srgb, var(--accent) 18%, #1e293b);
+  --border: color-mix(in srgb, var(--accent) 30%, #334155);
+  --text: #f1f5f9;
+  --text-dim: #94a3b8;
+  --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+}
+
+/* ===================== GLOBAL ===================== */
+* { box-sizing: border-box; font-family: 'Inter', sans-serif; transition: background 0.2s; }
+body { margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+/* ===================== SIDEBAR ===================== */
+aside { width: 240px; background: var(--card); padding: 20px 12px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+aside button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border: none; border-radius: var(--radius); background: transparent; color: var(--text-dim); cursor: pointer; font-weight: 600; text-align: left; }
+aside button.active { background: var(--accent); color: white; }
+
+/* ===================== MAIN ===================== */
+main { flex: 1; padding: 30px; overflow-y: auto; position: relative; }
+.section { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow); }
+.hidden { display: none; }
+
+/* ===================== CALENDAR ===================== */
+.calendar-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.calendar-header { background: var(--card); padding: 10px; text-align: center; font-weight: bold; font-size: 0.8rem; color: var(--text-dim); }
+.calendar-day { background: var(--card); height: 100px; padding: 8px; font-size: 0.8rem; cursor: pointer; position: relative; overflow-y: auto; }
+.calendar-day:hover { background: var(--bg); }
+.calendar-day.today { background: color-mix(in srgb, var(--accent) 15%, var(--card)); }
+.calendar-day.other-month { opacity: 0.3; }
+.event-tag { background: var(--accent); color: white; padding: 2px 4px; border-radius: 4px; font-size: 0.7rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===================== HABIT TRACKER ===================== */
+.habit-row { display: grid; grid-template-columns: 1fr repeat(7, 40px); gap: 10px; align-items: center; margin-bottom: 10px; }
+.habit-circle { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; transition: 0.2s; }
+.habit-circle.done { background: var(--accent); border-color: var(--accent); }
+
+/* ===================== UI ELEMENTS ===================== */
+input, textarea { width: 100%; padding: 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--text); margin-bottom: 10px; outline: none; }
+button.primary { padding: 10px 18px; border-radius: 8px; border: none; background: var(--accent); color: white; cursor: pointer; font-weight: bold; }
+button.icon { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+.del-btn { cursor: pointer; opacity: 0.4; transition: 0.2s; }
+.del-btn:hover { color: #ef4444; opacity: 1; }
+.todo-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+
+#clock { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 600; background: var(--card); padding: 10px 20px; border-radius: 30px; border: 1px solid var(--border); box-shadow: var(--shadow); color: var(--text-dim); display: flex; align-items: center; justify-content: center; }
+#date-display { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-dim); margin-bottom: 4px; display: block; font-weight: 600; }
+
+#search-input { width: 250px; margin: 0; padding: 8px 15px; border-radius: 20px; }
+</style>
+</head>
+
+<body>
+
+<aside id="sidebar">
+  <div style="padding: 10px; font-weight: 900; letter-spacing: 1px; color: var(--text-dim);">Notes</div>
+  <button class="nav-btn active" onclick="showSection('overview', this)">🏠 Overview</button>
+  <button class="nav-btn" onclick="showSection('notes', this)">📝 Notes</button>
+  <button class="nav-btn" onclick="showSection('todos', this)">✅ Task Lists</button>
+  <button class="nav-btn" onclick="showSection('habits', this)">🔄 Habits</button>
+  <button class="nav-btn" onclick="showSection('calendar', this)">📅 Calendar</button>
+  <button class="nav-btn" onclick="showSection('settings', this)">⚙ Settings</button>
+</aside>
+
+<main>
+  <header style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:30px;">
+    <div>
+      <span id="date-display"></span>
+      <h2 id="section-title" style="margin:0;">Overview</h2>
+    </div>
+    <div style="display:flex; gap:15px; align-items:center;">
+      <input type="text" id="search-input" placeholder="Search anything..." oninput="handleSearch()">
+      <div id="clock">00:00:00</div>
+    </div>
+  </header>
+
+  <div id="overview" class="section">
+    <div class="card">
+      <h3 id="welcome-msg">Dashboard Summary</h3>
+      <p id="quote" style="border-left: 3px solid var(--accent); padding-left: 15px; opacity: 0.8; margin-bottom: 25px;"></p>
+      <div class="stats-grid">
+        <div class="stat-card"><small>Total Notes</small><strong id="count-notes">0</strong></div>
+        <div class="stat-card"><small>Pending Tasks</small><strong id="count-todos">0</strong></div>
+        <div class="stat-card"><small>Events</small><strong id="count-events">0</strong></div>
+      </div>
+    </div>
+    <div id="searchResults" class="hidden">
+      <h3>Search Results</h3>
+      <div id="searchGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:15px;"></div>
+    </div>
+  </div>
+
+  <div id="notes" class="section hidden">
+    <div class="card">
+      <input id="noteTitle" placeholder="Note Title">
+      <textarea id="noteText" placeholder="Write something..." rows="3"></textarea>
+      <button class="primary" onclick="addNote()">Save Note</button>
+    </div>
+    <div id="notesList" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:15px;"></div>
+  </div>
+
+  <div id="todos" class="section hidden">
+    <div class="card">  
+      <h3>Manage Lists</h3>
+      <div style="display:flex; gap:10px;"><input id="listNameInput" placeholder="New list name..."><button class="primary" onclick="createNewList()">Create</button></div>
+    </div>
+    <div id="todoListsContainer"></div>
+  </div>
+
+  <div id="habits" class="section hidden">
+  <div class="card">
+    <h3>Habit Tracker</h3>
+    <p style="font-size: 0.8rem; opacity: 0.7; margin-bottom: 20px;">
+        Rules: Miss 1 day to <b>Freeze (Blue)</b>. Miss 2 days to <b>Reset</b>.
+    </p>
+    <div style="display:flex; gap:10px; margin-bottom:25px;">
+      <input id="habitNameInput" placeholder="New Habit (e.g., Meditation)">
+      <button class="primary" onclick="addHabit()">Add Habit</button>
+    </div>
+    <div id="habitContainer"></div>
+  </div>
+</div>
+
+  <div id="calendar" class="section hidden">
+    <div style="display:grid; grid-template-columns: 1fr 320px; gap: 20px;">
+      <div class="card">
+        <div class="calendar-controls">
+          <button class="icon" onclick="changeMonth(-1)">❮</button>
+          <h3 id="monthDisplay" style="margin:0">Month Year</h3>
+          <button class="icon" onclick="changeMonth(1)">❯</button>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+      </div>
+      <div class="card">
+        <h3>New Event</h3>
+        <input type="date" id="eventDate">
+        <input id="eventTitle" placeholder="What's happening?">
+        <button class="primary" onclick="addEvent()" style="width:100%">Add Event</button>
+        <div id="eventList" style="max-height:300px; overflow-y:auto; margin-top:20px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings" class="section hidden">
+    <div class="card">
+      <h3>Personalization</h3>
+      <button class="primary" onclick="toggleTheme()">🌓 Switch Dark/Light</button>
+      <div style="margin-top:25px;">
+        <label style="display:block; margin-bottom:10px;">Theme Color</label>
+        <input type="color" id="accentPicker" onchange="saveAccent()" style="height:60px; padding:5px;">
+      </div>
+      <hr style="margin:30px 0; border:0; border-top:1px solid var(--border)">
+      <h3>Data Management</h3>
+      <div style="display:flex; gap:10px;">
+        <button class="primary" onclick="exportData()">📤 Export Data</button>
+        <button class="primary" onclick="document.getElementById('importFile').click()">📥 Import Data</button>
+        <input type="file" id="importFile" class="hidden" onchange="importData(event)">
+      </div>
+      <button class="primary" onclick="resetAll()" style="background:#ef4444; margin-top:30px;">ERASE ALL DATA</button>
+    </div>
+  </div>
+</main>
+
+<script>
+let notes = JSON.parse(localStorage.getItem('notes') || '[]');
+let events = JSON.parse(localStorage.getItem('events') || '[]');
+let todoLists = JSON.parse(localStorage.getItem('todoLists') || '[{"name":"Daily Tasks","items":[]}]');
+let habits = JSON.parse(localStorage.getItem('habits') || '[]');
+let viewDate = new Date();
+
+function saveData() {
+    localStorage.setItem('notes', JSON.stringify(notes));
+    localStorage.setItem('events', JSON.stringify(events));
+    localStorage.setItem('todoLists', JSON.stringify(todoLists));
+    localStorage.setItem('habits', JSON.stringify(habits));
+}
+
+function showSection(id, btn) {
+    // 1. Hide all sections and deactivate buttons
+    document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    // 2. Map the ID to the specific title you want to see in the corner
+    const titleMap = {
+        'overview': 'Overview',
+        'notes': 'My Notes',
+        'todos': "To-Do's",   // <--- This changes "Todos" to "To-Do's"
+        'habits': 'Habit Tracker',
+        'calendar': 'Calendar',
+        'settings': 'Settings'
+    };
+
+    // 3. Update the upper-left corner text
+    document.getElementById('section-title').innerText = titleMap[id] || id;
+
+    // 4. Trigger specific renders
+    if(id === 'calendar') renderCalendar();
+    if(id === 'habits') renderHabits();
+    if(id === 'overview') updateOverviewStats();
+}
+
+/* ===================== SEARCH SYSTEM ===================== */
+function handleSearch() {
+    const query = document.getElementById('search-input').value.toLowerCase();
+    const resultsDiv = document.getElementById('searchResults');
+    const grid = document.getElementById('searchGrid');
+    
+    if(!query) { resultsDiv.classList.add('hidden'); return; }
+    resultsDiv.classList.remove('hidden');
+    grid.innerHTML = '';
+
+    // Search Notes
+    notes.filter(n => n.title.toLowerCase().includes(query) || n.text.toLowerCase().includes(query))
+        .forEach(n => grid.innerHTML += `<div class="stat-card"><small>Note</small><strong>${n.title}</strong></div>`);
+    
+    // Search Todos
+    todoLists.forEach(l => {
+        l.items.filter(i => i.text.toLowerCase().includes(query))
+            .forEach(i => grid.innerHTML += `<div class="stat-card"><small>Task (${l.name})</small><strong>${i.text}</strong></div>`);
+    });
+
+    // Search Events
+    events.filter(e => e.title.toLowerCase().includes(query))
+        .forEach(e => grid.innerHTML += `<div class="stat-card"><small>Event</small><strong>${e.title}</strong></div>`);
+}
+
+/* ===================== HABIT SYSTEM ===================== */
+function addHabit() {
+    const name = document.getElementById('habitNameInput').value;
+    if(!name) return;
+    // We store: name, current streak, the last date completed, and if it's currently frozen
+    habits.push({ 
+        name, 
+        streak: 0, 
+        lastDate: null, 
+        frozen: false 
+    });
+    document.getElementById('habitNameInput').value = '';
+    saveData(); renderHabits();
+}
+
+function checkHabitStatus(habit) {
+    if (!habit.lastDate) return { streak: 0, status: 'none' };
+
+    const today = new Date().setHours(0,0,0,0);
+    const last = new Date(habit.lastDate).setHours(0,0,0,0);
+    const diffDays = Math.floor((today - last) / (1000 * 60 * 60 * 24));
+
+    if (diffDays === 0) return { streak: habit.streak, status: 'active' }; // Already done today
+    if (diffDays === 1) return { streak: habit.streak, status: 'active' }; // Still safe (yesterday was last)
+    if (diffDays === 2) return { streak: habit.streak, status: 'frozen' }; // Missed 1 day: Frozen
+    
+    // Missed 2+ days: Reset
+    habit.streak = 0;
+    habit.frozen = false;
+    habit.lastDate = null;
+    return { streak: 0, status: 'none' };
+}
+
+function completeHabitForToday(idx) {
+    const habit = habits[idx];
+    const today = new Date().toISOString().split('T')[0];
+
+    if (habit.lastDate === today) return; // Prevent double clicking same day
+
+    habit.streak += 1;
+    habit.lastDate = today;
+    habit.frozen = false;
+    
+    saveData();
+    renderHabits();
+}
+
+function toggleHabit(hIdx, dayIdx) {
+    habits[hIdx].history[dayIdx] = !habits[hIdx].history[dayIdx];
+    saveData(); renderHabits();
+}
+
+function renderHabits() {
+    const container = document.getElementById('habitContainer');
+    container.innerHTML = habits.map((h, i) => {
+        const info = checkHabitStatus(h);
+        const isDoneToday = h.lastDate === new Date().toISOString().split('T')[0];
+        
+        let statusClass = 'streak-none';
+        if (info.status === 'active' && info.streak > 0) statusClass = 'streak-active';
+        if (info.status === 'frozen') statusClass = 'streak-frozen';
+
+        return `
+        <div class="habit-card-mini">
+            <div>
+                <strong style="display:block">${h.name}</strong>
+                <span class="del-btn" style="font-size:0.7rem" onclick="habits.splice(${i},1);saveData();renderHabits()">Delete Habit</span>
+            </div>
+            
+            <div style="display:flex; align-items:center; gap:15px;">
+                <div class="streak-badge ${statusClass}">
+                    ${info.status === 'frozen' ? '❄️ FROZEN' : info.streak + ' Day Streak'}
+                </div>
+                <button class="habit-btn-today ${isDoneToday ? 'completed' : ''}" 
+                        onclick="completeHabitForToday(${i})">
+                    ${isDoneToday ? '✓' : '+'}
+                </button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+/* ===================== BACKUP SYSTEM ===================== */
+function exportData() {
+    const data = { notes, events, todoLists, habits, accent: localStorage.getItem('accent') };
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'pro-dash-backup.json'; a.click();
+}
+
+function importData(event) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const data = JSON.parse(e.target.result);
+        notes = data.notes || []; events = data.events || []; todoLists = data.todoLists || []; habits = data.habits || [];
+        saveData(); location.reload();
+    };
+    reader.readAsText(event.target.files[0]);
+}
+
+/* ===================== EXISTING SYSTEMS ===================== */
+function addNote() {
+    const title = document.getElementById('noteTitle').value || 'Untitled';
+    const text = document.getElementById('noteText').value;
+    if(!text) return;
+    notes.push({ title, text });
+    document.getElementById('noteTitle').value = ''; document.getElementById('noteText').value = '';
+    saveData(); renderNotes();
+}
+function deleteNote(idx) { notes.splice(idx, 1); saveData(); renderNotes(); }
+function renderNotes() {
+    document.getElementById('notesList').innerHTML = notes.map((n, i) => `
+        <div class="card" style="margin:0"><div style="display:flex; justify-content:space-between"><strong>${n.title}</strong><span class="del-btn" onclick="deleteNote(${i})">×</span></div><p style="font-size:0.9rem;opacity:0.8">${n.text}</p></div>`).join('');
+}
+
+function createNewList() {
+    const name = document.getElementById('listNameInput').value; if(!name) return;
+    todoLists.push({ name, items: [] }); document.getElementById('listNameInput').value = '';
+    saveData(); renderTodoLists();
+}
+function addTodoItem(listIdx) {
+    const input = document.getElementById(`input-item-${listIdx}`); if(!input.value) return;
+    todoLists[listIdx].items.push({ text: input.value, done: false }); input.value = '';
+    saveData(); renderTodoLists();
+}
+function toggleTodo(listIdx, itemIdx) { todoLists[listIdx].items[itemIdx].done = !todoLists[listIdx].items[itemIdx].done; saveData(); renderTodoLists(); }
+function deleteTodo(lIdx, iIdx) { todoLists[lIdx].items.splice(iIdx, 1); saveData(); renderTodoLists(); }
+function renderTodoLists() {
+    const container = document.getElementById('todoListsContainer');
+    container.innerHTML = todoLists.map((list, lIdx) => `
+        <div class="card">
+            <div style="display:flex; justify-content:space-between"><h3>${list.name}</h3><button class="icon" onclick="todoLists.splice(${lIdx},1);saveData();renderTodoLists()" style="color:red">Delete</button></div>
+            <div style="display:flex; gap:8px"><input id="input-item-${lIdx}" placeholder="Task..."><button class="primary" onclick="addTodoItem(${lIdx})">Add</button></div>
+            ${list.items.map((item, iIdx) => `
+                <div class="todo-item"><label style="${item.done ? 'text-decoration:line-through;opacity:0.5' : ''}"><input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleTodo(${lIdx}, ${iIdx})"> ${item.text}</label><span class="del-btn" onclick="deleteTodo(${lIdx}, ${iIdx})">×</span></div>`).join('')}
+        </div>`).join('');
+}
+
+function changeMonth(dir) { viewDate.setMonth(viewDate.getMonth() + dir); renderCalendar(); }
+function renderCalendar() {
+    const grid = document.getElementById('calendarGrid'); grid.innerHTML = '';
+    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => grid.innerHTML += `<div class="calendar-header">${d}</div>`);
+    document.getElementById('monthDisplay').innerText = viewDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+    const year = viewDate.getFullYear(), month = viewDate.getMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    let offset = firstDay === 0 ? 6 : firstDay - 1;
+    for(let i=0; i<offset; i++) grid.innerHTML += `<div class="calendar-day other-month"></div>`;
+    for(let d=1; d<=daysInMonth; d++) {
+        const key = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const dayEvents = events.filter(e => e.date === key);
+        grid.innerHTML += `<div class="calendar-day ${new Date().toDateString() === new Date(year, month, d).toDateString() ? 'today' : ''}" onclick="document.getElementById('eventDate').value='${key}'"><strong>${d}</strong>${dayEvents.map(e => `<div class="event-tag">${e.title}</div>`).join('')}</div>`;
+    }
+    renderEventList();
+}
+function addEvent() { const d = document.getElementById('eventDate').value, t = document.getElementById('eventTitle').value; if(d&&t){events.push({date:d, title:t}); saveData(); renderCalendar();} }
+function renderEventList() { 
+    document.getElementById('eventList').innerHTML = events.sort((a,b)=>new Date(a.date)-new Date(b.date)).map((e,i)=>`
+    <div class="todo-item"><span><b>${e.date}</b> ${e.title}</span><span class="del-btn" onclick="events.splice(${i},1);saveData();renderCalendar()">×</span></div>`).join('');
+}
+
+function saveAccent() { const col = document.getElementById('accentPicker').value; document.documentElement.style.setProperty('--accent', col); localStorage.setItem('accent', col); }
+function toggleTheme() { document.body.classList.toggle('dark'); localStorage.setItem('darkMode', document.body.classList.contains('dark')); }
+function resetAll() { if(confirm("Erase all data?")) { localStorage.clear(); location.reload(); } }
+
+function updateClock() {
+    const d = new Date();
+    document.getElementById('clock').innerText = d.toLocaleTimeString('en-GB');
+    document.getElementById('date-display').innerText = d.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
+}
+setInterval(updateClock, 1000); updateClock();
+
+function updateOverviewStats() {
+    document.getElementById('count-notes').innerText = notes.length;
+    document.getElementById('count-events').innerText = events.length;
+    document.getElementById('count-todos').innerText = todoLists.reduce((acc, l) => acc + l.items.filter(i => !i.done).length, 0);
+}
+
+// Init
+if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark');
+const savedAcc = localStorage.getItem('accent');
+if (savedAcc) { document.documentElement.style.setProperty('--accent', savedAcc); document.getElementById('accentPicker').value = savedAcc; }
+document.getElementById('quote').innerText = "Focus on being productive instead of busy.";
+renderNotes(); renderTodoLists(); renderCalendar(); updateOverviewStats();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
